@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "awact"
+version = "0.1.0"
+description = "Out-of-band GitHub Actions runner substrate: boot-on-start watchdogs, deterministic wedge triage, off-box cloud LLM swarms, and fail-closed recovery."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{name = "Aither World", email = "dev@aitherium.com"}]
+license = {text = "Apache-2.0"}
+dependencies = []
+
+[project.scripts]
+awact = "awact.cli:main"
+
+[tool.setuptools]
+packages = ["awact"]
