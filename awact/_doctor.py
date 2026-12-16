@@ -25,15 +25,15 @@ SELF = 'awact'
 #: would go stale in silence. Regenerate to update.
 FAMILY = [
     'awask', 'awavatar', 'awbac', 'awbench', 'awboot', 'awbrain', 'awbrowse', 'awcams', 'awcap',
-    'awclassify', 'awcrowd', 'awdecide', 'awdeck', 'awdelphi', 'awdiscord', 'awdit', 'awedgerunner',
-    'awembed', 'awevolve', 'awexpress', 'awfind', 'awflow', 'awfocus', 'awgather', 'awgit', 'awgov',
-    'awgraph', 'awgym', 'awiam', 'awindex', 'awkno', 'awlert', 'awm', 'awmail', 'awmine',
-    'awnboard', 'awnest', 'awnet', 'awnode', 'awpatch', 'awpermit', 'awplay', 'awpool', 'awport',
-    'awpredict', 'awprism', 'awprove', 'awreason', 'awrecover', 'awrecurse', 'awrelay', 'awrena',
-    'awrepl', 'awreport', 'awresearch', 'awrise', 'awrouter', 'awrtifact', 'awrun', 'awscope',
-    'awscreen', 'awseal', 'awsettings', 'awshare', 'awspace', 'awsprite', 'awstorage', 'awstream',
-    'awsuite', 'awswarm', 'awtax', 'awtoll', 'awtunnel', 'awvision', 'awvoice', 'awwall',
-    'gawbbonet',
+    'awclassify', 'awcrowd', 'awdecide', 'awdeck', 'awdelphi', 'awdiscord', 'awdiscourse', 'awdit',
+    'awedgerunner', 'awembed', 'awevolve', 'awexpress', 'awfind', 'awflow', 'awfocus', 'awgather',
+    'awgit', 'awgov', 'awgraph', 'awgym', 'awiam', 'awindex', 'awkno', 'awlert', 'awm', 'awmail',
+    'awmine', 'awmusic', 'awnboard', 'awnest', 'awnet', 'awnode', 'awpatch', 'awpermit', 'awplay',
+    'awpool', 'awport', 'awpredict', 'awprism', 'awprove', 'awreason', 'awrecover', 'awrecurse',
+    'awrelay', 'awrena', 'awrepl', 'awreport', 'awresearch', 'awrise', 'awrouter', 'awrtifact',
+    'awrun', 'awscope', 'awscreen', 'awseal', 'awsettings', 'awshare', 'awspace', 'awsprite',
+    'awstorage', 'awstream', 'awsuite', 'awswarm', 'awtax', 'awtoll', 'awtunnel', 'awvision',
+    'awvoice', 'awwall', 'gawbbonet',
 ]
 FAMILY_ERROR = None
 PAIRS_WITH = ['awdit', 'adk', 'awlert', 'awpatch', 'awrecover', 'awrise']

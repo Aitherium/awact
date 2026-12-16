@@ -1,22 +1,30 @@
 {
   "schemaVersion": "1",
   "name": "awact",
-  "version": "0.1.0",
-  "kind": "tool",
-  "status": "public",
-  "description": "Out-of-band GitHub Actions runner substrate: boot-on-start watchdogs, deterministic wedge triage, off-box cloud LLM swarms, and fail-closed recovery.",
+  "description": "Out-of-band GitHub Actions runner substrate for autonomous host watchdogs, cloud LLM triage swarms, and fail-closed remote recovery.",
   "url": "https://aitherium.github.io/awact/",
   "repository": "https://github.com/Aitherium/awact",
-  "entrypoint": "awact.cli:main",
-  "adopt": "Evaluate one host telemetry snapshot with `awact evaluate` or render a boot-on-start out-of-band runner install plan with `awact enroll` -- zero local daemon or LLM required.",
+  "kind": "tool",
+  "status": "public",
+  "adopt": "Evaluate one host telemetry JSON snapshot with `awact evaluate` or render a boot-on-start out-of-band runner install plan with `awact enroll` -- zero local daemon or LLM required.",
   "pairs_with": [
     "awlert",
     "awrecover",
-    "awswarm",
     "awpatch",
     "awrise",
     "awdit",
+    "awdk",
     "awnix"
   ],
-  "includes": []
+  "includes": [],
+  "metrics": {
+    "files": {
+      "value": 18,
+      "as_of": "2026-12-15T13:35:05Z"
+    },
+    "tests": {
+      "value": 2,
+      "as_of": "2026-12-15T13:35:05Z"
+    }
+  }
 }

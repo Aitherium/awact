@@ -1,0 +1,35 @@
+# awact
+
+> Out-of-band GitHub Actions runner substrate for autonomous host watchdogs, cloud LLM triage swarms, and fail-closed remote recovery.
+
+When a host hits a GPU VMBus D-state deadlock, kernel non-paged pool leak, or 99%-full guest rootfs, local agents, local LLMs, and tunnels fail together. Waiting for manual login turns routine wedges into multi-hour outages.
+
+## Install
+
+```
+git clone https://github.com/Aitherium/awact
+```
+
+## Use it in 30 seconds
+
+Evaluate one host telemetry JSON snapshot with `awact evaluate` or render a boot-on-start out-of-band runner install plan with `awact enroll` -- zero local daemon or LLM required.
+
+## Composes with
+
+- [awlert](https://aitherium.github.io/awlert/) — Tamper-evident, Ed25519-signed and AES-256-GCM encrypted lifecycle alerts for services, container updates and atomic OS transitions.
+- [awrecover](https://aitherium.github.io/awrecover/) — Labelled snapshots with an all-or-nothing restore.
+- [awpatch](https://aitherium.github.io/awpatch/) — Cryptographically verified security-patch delivery, approval-gated rollout, atomic rollback, and .awpack supply-chain packaging.
+- [awrise](https://aitherium.github.io/awrise/) — Wake an agent on a schedule, let it do one thing, and put it back to sleep.
+- [awdit](https://aitherium.github.io/awdit/) — An append-only audit trail whose gaps are DETECTABLE.
+- [awdk](https://aitherium.github.io/awdk/) — Build AI agent fleets — 3 lines, any backend, local or cloud.
+- [awnix](https://aitherium.github.io/awnix/) — A Linux you can hand to an agent — immutable x86_64 & ARM64 (aarch64) base, capabilities included.
+
+## Where it lives
+
+- Repo: https://github.com/Aitherium/awact
+- Docs: https://aitherium.github.io/awact/
+- Manifest (keys + the one-line adoption story): https://aitherium.github.io/awact/aither-manifest.json
+
+This repository is mirrored from the AitherOS monorepo by `.github/workflows/sync-awact.yml`; hand edits made here are overwritten on the next sync — change the source instead.
+
+Everything Aitherium, in one file for agents: https://aitherium.com/llms.txt
