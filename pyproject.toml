@@ -9,7 +9,7 @@ description = "Out-of-band GitHub Actions runner substrate: boot-on-start watchd
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{name = "Aither World", email = "dev@aitherium.com"}]
-license = {text = "Apache-2.0"}
+license = {text = "LicenseRef-MITNC-1.0"}
 dependencies = []
 
 [project.scripts]
