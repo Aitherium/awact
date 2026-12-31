@@ -206,3 +206,61 @@ def test_cli_roundtrip_and_self_test(tmp_path: Path) -> None:
     syn = json.loads(syn_path.read_text(encoding="utf-8"))
     assert syn["decision"]["verdict"] == awact.VERDICT_DEGRADED_SOFT
     assert cli.main(["--self-test"]) == 0
+
+
+def test_missing_uptime_fails_closed_for_auto_reboot() -> None:
+    dec = awact.evaluate_snapshot(
+        {"host": "edge-01", "dxg_dstate_count": 2, "runners": {"host_online": True}},
+        auto_reboot_armed=True,
+    )
+    assert dec.verdict == awact.VERDICT_WEDGED_HARD
+    assert dec.auto_action_allowed is False
+    assert any("uptime unknown" in r.lower() for r in dec.reasons)
+
+    # Explicit human confirmation still overrides unknown-uptime cooldown
+    confirmed = awact.evaluate_snapshot(
+        {"host": "edge-01", "dxg_dstate_count": 2, "runners": {"host_online": True}},
+        auto_reboot_armed=False,
+        explicit_reboot_confirmed=True,
+    )
+    assert confirmed.auto_action_allowed is True
+
+
+def test_genesis_down_triggers_heal_wsl_and_ignores_bool_or_nan_metrics() -> None:
+    dec = awact.evaluate_snapshot(
+        {
+            "host": "edge-01",
+            "uptime_hours": float("nan"),
+            "kernel_pool": {"exit_code": True},
+            "services": {"genesis_8001_ok": False},
+            "runners": {"host_online": True},
+        }
+    )
+    assert dec.verdict == awact.VERDICT_DEGRADED_SOFT
+    assert dec.recommended_action == awact.ACTION_HEAL_WSL
+    assert dec.severity == "high"
+    assert dec.evidence["kernel_pool_rc"] is None
+    assert dec.evidence["uptime_hours"] is None
+
+
+def test_enrollment_and_workflow_reject_injection_and_bad_names() -> None:
+    import pytest
+
+    with pytest.raises(ValueError, match="alphanumeric"):
+        awact.build_enrollment_plan("linux-systemd", "___", "https://github.com/o/r")
+    with pytest.raises(ValueError, match="http"):
+        awact.build_enrollment_plan("linux-systemd", "edge-1", "file:///etc/passwd")
+    with pytest.raises(ValueError, match="cron"):
+        awact.render_watchdog_workflow("edge-1", cron='0 * * * *"\n  injected: true')
+    with pytest.raises(ValueError, match="cloud_runner"):
+        awact.render_watchdog_workflow("edge-1", cloud_runner="ubuntu-latest\n    env: {}")
+
+
+def test_cli_creates_nested_output_parent_dirs(tmp_path: Path) -> None:
+    tel_path = tmp_path / "tel.json"
+    tel_path.write_text(
+        json.dumps({"host": "e1", "runners": {"host_online": True}}), encoding="utf-8"
+    )
+    nested = tmp_path / "a" / "b" / "dec.json"
+    assert cli.main(["evaluate", "--input", str(tel_path), "--output", str(nested)]) == 0
+    assert nested.is_file()

@@ -8,7 +8,9 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import json
+import math
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -79,19 +81,26 @@ class Decision:
         return dataclasses.asdict(self)
 
 
+def _as_dict(val: Any) -> Dict[str, Any]:
+    return val if isinstance(val, dict) else {}
+
+
 def _as_float(val: Any, default: Optional[float] = None) -> Optional[float]:
-    if val is None or val == "":
+    if val is None or val == "" or isinstance(val, bool):
         return default
     try:
-        return float(val)
+        out = float(val)
     except (TypeError, ValueError):
         return default
+    return out if math.isfinite(out) else default
 
 
 def _as_int(val: Any, default: Optional[int] = None) -> Optional[int]:
-    if val is None or val == "":
+    if val is None or val == "" or isinstance(val, bool):
         return default
     try:
+        if isinstance(val, float) and not math.isfinite(val):
+            return default
         return int(val)
     except (TypeError, ValueError):
         return default
@@ -106,11 +115,13 @@ def evaluate_snapshot(
     explicit_reboot_confirmed: bool = False,
 ) -> Decision:
     """Judge endpoint telemetry and return a fail-closed recovery Decision."""
+    if not isinstance(telemetry, dict):
+        raise TypeError(f"telemetry must be a dict, got {type(telemetry).__name__}")
     pol = policy or Policy()
     hard_reasons: List[str] = []
     soft_reasons: List[str] = []
 
-    runners = telemetry.get("runners") or {}
+    runners = _as_dict(telemetry.get("runners"))
     host_runner_online = runners.get("host_online")
     if host_runner_online is None:
         host_runner_online = runners.get("windows_online")
@@ -130,16 +141,18 @@ def evaluate_snapshot(
             evidence={"host": telemetry.get("host", "unknown"), "runners": runners},
         )
 
-    pool_info = telemetry.get("kernel_pool") or telemetry.get("hkp001") or {}
+    pool_info = _as_dict(telemetry.get("kernel_pool") or telemetry.get("hkp001"))
     pool_rc = _as_int(pool_info.get("exit_code"))
     if pool_rc == 1 or bool(telemetry.get("kernel_pool_over_ceiling")):
         hard_reasons.append("Host kernel non-paged pool over ceiling (requires host reboot)")
 
-    wedge_state = telemetry.get("wedge_state") or {}
+    wedge_state = _as_dict(telemetry.get("wedge_state"))
     if bool(wedge_state.get("reboot_needed")):
         hard_reasons.append("Local wedge healer flagged reboot_needed=true")
 
     uptime_h = _as_float(telemetry.get("uptime_hours"))
+    if uptime_h is not None and uptime_h < 0:
+        uptime_h = None
     ram_free = _as_float(telemetry.get("ram_free_gb"))
     commit_free = _as_float(telemetry.get("commit_free_gb"))
     if ram_free is not None and ram_free < pol.ram_free_min_gb:
@@ -147,11 +160,11 @@ def evaluate_snapshot(
     if commit_free is not None and commit_free < pol.commit_free_min_gb:
         hard_reasons.append(f"Host commit charge critically low ({commit_free:.1f} GB free)")
 
-    services = telemetry.get("services") or {}
+    services = _as_dict(telemetry.get("services"))
     spine_ok = services.get("spine_8150_ok")
     gw_ok = services.get("gateway_8182_ok")
     gen_ok = services.get("genesis_8001_ok")
-    wsl_svc = str((telemetry.get("wsl_service") or {}).get("state") or "").lower()
+    wsl_svc = str(_as_dict(telemetry.get("wsl_service")).get("state") or "").lower()
 
     if wsl_svc and wsl_svc != "running":
         soft_reasons.append(f"WslService is {wsl_svc}")
@@ -203,13 +216,19 @@ def evaluate_snapshot(
     }
 
     if hard_reasons:
-        cooldown_ok = uptime_h is None or uptime_h >= pol.min_reboot_gap_hours
+        # Fail-closed cooldown: unknown uptime must never authorize an unattended reboot.
+        cooldown_ok = uptime_h is not None and uptime_h >= pol.min_reboot_gap_hours
         can_reboot = bool(explicit_reboot_confirmed or (auto_reboot_armed and cooldown_ok))
         if not cooldown_ok and auto_reboot_armed and not explicit_reboot_confirmed:
-            reasons.append(
-                f"Auto-reboot suppressed by cooldown (uptime {uptime_h:.2f}h < "
-                f"{pol.min_reboot_gap_hours:.1f}h)"
-            )
+            if uptime_h is None:
+                reasons.append(
+                    "Auto-reboot suppressed by cooldown (host uptime unknown; fail-closed)"
+                )
+            else:
+                reasons.append(
+                    f"Auto-reboot suppressed by cooldown (uptime {uptime_h:.2f}h < "
+                    f"{pol.min_reboot_gap_hours:.1f}h)"
+                )
         return Decision(
             verdict=VERDICT_WEDGED_HARD,
             severity="critical",
@@ -225,6 +244,7 @@ def evaluate_snapshot(
         core_down = (
             spine_ok is False
             or gw_ok is False
+            or gen_ok is False
             or guest_runner_online is False
             or (wsl_svc and wsl_svc != "running")
         )
@@ -267,6 +287,9 @@ def _call_cloud_llm(
     """Call an OpenAI-compatible cloud LLM endpoint (default: GitHub Models)."""
     if not token:
         return False, "no token provided for cloud LLM triage"
+    parsed = urllib.parse.urlparse(endpoint or "")
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        return False, f"invalid cloud LLM endpoint URL: {endpoint!r}"
     payload = {
         "model": model,
         "temperature": 0.1,
@@ -290,10 +313,10 @@ def _call_cloud_llm(
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
             body = json.loads(resp.read().decode("utf-8", errors="replace"))
-        choices = body.get("choices") or []
-        if choices and isinstance(choices[0], dict):
+        choices = body.get("choices") if isinstance(body, dict) else None
+        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
             msg = (choices[0].get("message") or {}).get("content") or ""
-            if msg.strip():
+            if isinstance(msg, str) and msg.strip():
                 return True, msg.strip()
         return False, "empty response from cloud LLM endpoint"
     except (
@@ -420,18 +443,26 @@ def synthesize_swarm(
     }
 
 
+def _clean_endpoint_name(endpoint_name: str) -> str:
+    clean = "".join(
+        ch if (ch.isalnum() or ch in "-_") else "-"
+        for ch in endpoint_name.strip().lower()
+    ).strip("-_")
+    if not clean or not any(ch.isalnum() for ch in clean):
+        raise ValueError("endpoint_name must contain at least one alphanumeric character")
+    return clean
+
+
 def build_enrollment_plan(
     platform_kind: str,
     endpoint_name: str,
     repo_url: str,
 ) -> Dict[str, Any]:
     """Generate a boot-on-start out-of-band Actions runner enrollment spec."""
-    clean_name = "".join(
-        ch if (ch.isalnum() or ch in "-_") else "-"
-        for ch in endpoint_name.strip().lower()
-    ).strip("-")
-    if not clean_name:
-        raise ValueError("endpoint_name must contain at least one alphanumeric character")
+    clean_name = _clean_endpoint_name(endpoint_name)
+    parsed_repo = urllib.parse.urlparse((repo_url or "").strip())
+    if parsed_repo.scheme.lower() not in ("http", "https") or not parsed_repo.hostname:
+        raise ValueError(f"repo_url must be an http(s) URL, got {repo_url!r}")
     labels = f"awact-watchdog,{clean_name}"
     if platform_kind == "windows-service":
         return {
@@ -444,7 +475,7 @@ def build_enrollment_plan(
                 "sc failure reset= 86400 actions= restart/15000/restart/30000/restart/60000)"
             ),
             "token_transport": "0600 token file -> ACTIONS_RUNNER_INPUT_TOKEN env (never argv)",
-            "repo_url": repo_url,
+            "repo_url": repo_url.strip(),
         }
     if platform_kind in ("linux-systemd", "linux-arm64"):
         arch = "arm64" if platform_kind == "linux-arm64" else "x64"
@@ -459,7 +490,7 @@ def build_enrollment_plan(
                 "RestartSec=15, KillMode=control-group)"
             ),
             "token_transport": "0600 token file -> ACTIONS_RUNNER_INPUT_TOKEN env (never argv)",
-            "repo_url": repo_url,
+            "repo_url": repo_url.strip(),
         }
     raise ValueError(f"unsupported platform_kind: {platform_kind!r}")
 
@@ -471,12 +502,11 @@ def render_watchdog_workflow(
     cloud_runner: str = "ubuntu-latest",
 ) -> str:
     """Render a standalone GitHub Actions out-of-band watchdog & triage workflow."""
-    clean = "".join(
-        ch if (ch.isalnum() or ch in "-_") else "-"
-        for ch in endpoint_name.strip().lower()
-    ).strip("-")
-    if not clean:
-        raise ValueError("endpoint_name must contain at least one alphanumeric character")
+    clean = _clean_endpoint_name(endpoint_name)
+    if not cron or any(c in cron for c in ('\r', '\n', '"', "'")):
+        raise ValueError(f"invalid cron expression: {cron!r}")
+    if not cloud_runner or not all(ch.isalnum() or ch in "-_." for ch in cloud_runner):
+        raise ValueError(f"invalid cloud_runner label: {cloud_runner!r}")
     return (
         f"name: awact Watchdog ({clean})\n\n"
         "on:\n"
