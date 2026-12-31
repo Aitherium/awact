@@ -211,7 +211,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
             rendered = json.dumps(dec.to_dict(), indent=2)
             if args.output:
-                Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+                out_p = Path(args.output)
+                out_p.parent.mkdir(parents=True, exist_ok=True)
+                out_p.write_text(rendered + "\n", encoding="utf-8")
             print(rendered)
             return EXIT_OK
 
@@ -222,7 +224,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             rep = run_swarm_role(
                 args.role, tel, dec, token=token, model=args.model, endpoint=args.endpoint
             )
-            Path(args.output).write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+            out_p = Path(args.output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
             print(json.dumps(rep, indent=2))
             return EXIT_OK
 
@@ -237,7 +241,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     except (OSError, ValueError):
                         continue
             out = synthesize_swarm(dec, reports, run_url=args.run_url)
-            Path(args.output).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+            out_p = Path(args.output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
             print(out["markdown"])
             return EXIT_OK
 
@@ -251,7 +257,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 args.endpoint, cron=args.cron, cloud_runner=args.cloud_runner
             )
             if args.output:
-                Path(args.output).write_text(wf, encoding="utf-8")
+                out_p = Path(args.output)
+                out_p.parent.mkdir(parents=True, exist_ok=True)
+                out_p.write_text(wf, encoding="utf-8")
             else:
                 print(wf, end="")
             return EXIT_OK

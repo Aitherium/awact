@@ -27,7 +27,6 @@ from awact.engine import (
 __version__ = "0.1.0"
 
 __all__ = [
-    "__version__",
     "ACTION_ALERT_ONLY",
     "ACTION_HARDEN",
     "ACTION_HEAL_WSL",
@@ -42,6 +41,7 @@ __all__ = [
     "VERDICT_WEDGED_HARD",
     "Decision",
     "Policy",
+    "__version__",
     "build_enrollment_plan",
     "deterministic_role_fallback",
     "evaluate_snapshot",
