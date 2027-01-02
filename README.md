@@ -43,7 +43,7 @@ awact workflow --endpoint edge-node-01 --output .github/workflows/awact-watchdog
 
 ## License
 
-Apache-2.0
+LicenseRef-MITNC-1.0 (see [LICENSE](LICENSE))
 
 <!-- aither-ecosystem:start GENERATED from the ecosystem registry. Edits here are overwritten; change the registry instead. -->
 
